@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — USB Digital Forensics{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+  <h1 style="margin:0;">LAN Investigation Overview</h1>
+  <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">Refresh</a>
+</div>
+
+<div class="alert alert-info">
+  <strong>Forensic Principle:</strong> Phase 2 records observed Windows USB storage connection and disconnection events alongside client connectivity telemetry. An observed USB device connection or disconnection does <strong>not</strong> prove file copying, file access, or data exfiltration; device connection observations are strictly separated from suspected file-transfer activity.
+</div>
+
+<section class="grid">
+  <div class="card">
+    <div class="stat-label">Registered Clients</div>
+    <div class="stat-value">{{ stats.total_clients }}</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Online Clients (≤60s)</div>
+    <div class="stat-value">{{ stats.online_clients }}</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">USB Sessions Observed</div>
+    <div class="stat-value">{{ stats.usb_sessions }} <span class="muted" style="font-size:0.9rem;">({{ stats.active_usb_sessions }} active)</span></div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Recorded Events</div>
+    <div class="stat-value">{{ stats.total_events }} <span class="muted" style="font-size:0.9rem;">({{ stats.usb_events }} USB)</span></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Connected Windows Clients</h2>
+  {% if clients %}
+  <table>
+    <thead>
+      <tr>
+        <th>Client ID</th>
+        <th>Hostname</th>
+        <th>Status</th>
+        <th>Observed IP</th>
+        <th>Network Medium</th>
+        <th>Last Seen (UTC)</th>
+        <th>Version</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in clients %}
+      <tr>
+        <td><a href="{{ url_for('dashboard.client_detail', client_id=c.client_id) }}"><strong>{{ c.client_id }}</strong></a></td>
+        <td>{{ c.hostname or '—' }}</td>
+        <td>
+          {% if c.status == 'revoked' %}
+            <span class="badge badge-revoked">Revoked</span>
+          {% elif c.is_online %}
+            <span class="badge badge-online">Online</span>
+          {% else %}
+            <span class="badge badge-offline">Offline</span>
+          {% endif %}
+        </td>
+        <td class="mono">{{ c.last_ip or '—' }}</td>
+        <td>{{ c.network_info.get('active_medium', '—') }}</td>
+        <td class="mono">{{ c.last_seen_at or 'Never' }}</td>
+        <td class="mono">{{ c.agent_version or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No clients registered yet. Use <span class="mono">python -m server.manage add-client --client-id laptop-2</span> to provision one.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2>Observed USB Storage Sessions</h2>
+    <a href="{{ url_for('dashboard.events_timeline', event_type='usb_connected') }}">Filter USB events &rarr;</a>
+  </div>
+  {% if usb_sessions %}
+  <table>
+    <thead>
+      <tr>
+        <th>Client</th>
+        <th>Device &amp; Manufacturer</th>
+        <th>VID / PID &amp; Serial</th>
+        <th>Drive / Volume</th>
+        <th>Connected / First Observed (UTC)</th>
+        <th>Disconnected (UTC)</th>
+        <th>Duration</th>
+        <th>State</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in usb_sessions %}
+      <tr>
+        <td>
+          <a href="{{ url_for('dashboard.client_detail', client_id=s.client_id) }}"><strong>{{ s.client_id }}</strong></a>
+          <div class="muted">{{ s.hostname }}</div>
+        </td>
+        <td>
+          <strong>{{ s.device_name }}</strong>
+          <div class="muted">{{ s.manufacturer or 'Manufacturer unavailable' }}</div>
+        </td>
+        <td class="mono">
+          VID:{{ s.vid or '—' }} PID:{{ s.pid or '—' }}
+          <div>SN: {{ s.serial_number or 'Unavailable' }}</div>
+        </td>
+        <td class="mono">
+          {{ (s.drive_letters | join(', ')) if s.drive_letters else (s.drive_letter or 'No drive letter') }}
+          {% if s.volume_info %}
+          <div class="muted">
+            {{ s.volume_info.get('volume_label') or 'No label' }}
+            {% if s.volume_info.get('file_system') %} ({{ s.volume_info.get('file_system') }}){% endif %}
+          </div>
+          {% endif %}
+        </td>
+        <td class="mono">
+          {% if s.present_at_agent_start %}
+            {{ s.observed_start_at or '—' }}
+            <div class="muted">Initially observed (insertion time unknown)</div>
+          {% else %}
+            {{ s.connected_at or s.observed_start_at or '—' }}
+          {% endif %}
+        </td>
+        <td class="mono">{{ s.disconnected_at or 'Still connected' }}</td>
+        <td class="mono">
+          {% if s.duration_seconds is not none %}
+            {{ s.duration_seconds }}s
+          {% elif s.observed_duration_seconds is not none %}
+            ~{{ s.observed_duration_seconds }}s <span class="muted">(since start)</span>
+          {% else %}
+            —
+          {% endif %}
+        </td>
+        <td>
+          {% if s.status == 'connected' %}
+            <span class="badge badge-online">Connected</span>
+          {% else %}
+            <span class="badge badge-offline">Disconnected</span>
+          {% endif %}
+          {% if s.session_id %}
+          <div><a class="mono" href="{{ url_for('dashboard.events_timeline', session_id=s.session_id) }}">Session</a></div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No USB storage connection events recorded yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <h2>Recent Events</h2>
+    <a href="{{ url_for('dashboard.events_timeline') }}">View full timeline &rarr;</a>
+  </div>
+  {% if recent_events %}
+  <table>
+    <thead>
+      <tr>
+        <th>Event Time (UTC)</th>
+        <th>Client</th>
+        <th>Event Type</th>
+        <th>Confidence</th>
+        <th>Explanation</th>
+        <th>SHA-256</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in recent_events %}
+      <tr>
+        <td class="mono">{{ ev.event_time }}</td>
+        <td><a href="{{ url_for('dashboard.client_detail', client_id=ev.client_id) }}">{{ ev.client_id }}</a></td>
+        <td class="mono">{{ ev.event_type }}</td>
+        <td><span class="badge badge-{{ ev.confidence_level }}">{{ ev.confidence_level }}</span></td>
+        <td>{{ ev.explanation }}</td>
+        <td class="mono">{{ (ev.sha256[:16] ~ '...') if ev.sha256 else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No events ingested yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Recent Audit Log</h2>
+  {% if audit_logs %}
+  <table>
+    <thead>
+      <tr>
+        <th>Timestamp (UTC)</th>
+        <th>Actor</th>
+        <th>Action</th>
+        <th>Remote IP</th>
+        <th>Details</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in audit_logs %}
+      <tr>
+        <td class="mono">{{ log.timestamp }}</td>
+        <td class="mono">{{ log.actor_type }}:{{ log.actor_id }}</td>
+        <td class="mono">{{ log.action }}</td>
+        <td class="mono">{{ log.remote_addr or '—' }}</td>
+        <td class="mono">{{ log.details }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No audit records yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

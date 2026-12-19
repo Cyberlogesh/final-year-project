@@ -1,0 +1,11 @@
+2026-12-01 20:57:27 | WARNING  | server | Starting HTTP server WITHOUT TLS on http://127.0.0.1:5543 — use only on isolated lab LANs or configure --cert/--key.
+2026-12-01 20:57:27 | INFO     | server | Serving with Waitress (8 threads) on 127.0.0.1:5543
+2026-12-01 20:57:28 | WARNING  | server | Starting HTTP server WITHOUT TLS on http://127.0.0.1:5544 — use only on isolated lab LANs or configure --cert/--key.
+2026-12-01 20:57:29 | INFO     | server | Serving with Waitress (8 threads) on 127.0.0.1:5544
+2026-12-01 20:57:29 | INFO     | server | Dashboard login succeeded for verify_admin
+2026-12-01 21:24:13 | WARNING  | server | Starting HTTP server WITHOUT TLS on http://127.0.0.1:5000 — use only on isolated lab LANs or configure --cert/--key.
+2026-12-01 21:24:13 | INFO     | server | Serving with Waitress (8 threads) on 127.0.0.1:5000
+2026-12-01 21:28:19 | INFO     | server | Dashboard login succeeded for admin
+2026-12-01 22:08:01 | WARNING  | server | Starting HTTP server WITHOUT TLS on http://127.0.0.1:5000 — use only on isolated lab LANs or configure --cert/--key.
+2026-12-01 22:08:01 | INFO     | server | Serving with Waitress (8 threads) on 127.0.0.1:5000
+2026-12-01 22:08:22 | INFO     | server | Dashboard login succeeded for admin

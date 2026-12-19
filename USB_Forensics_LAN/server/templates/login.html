@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Investigator Login — USB Digital Forensics{% endblock %}
+{% block content %}
+<div class="card login-box">
+  <h1>Investigator Sign In</h1>
+  {% if not has_users %}
+    <div class="alert alert-info">
+      No dashboard user exists yet. Run:<br>
+      <span class="mono">python -m server.manage create-admin --username admin</span>
+    </div>
+  {% endif %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field" style="margin-bottom:0.85rem;">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required autocomplete="username">
+    </div>
+    <div class="field" style="margin-bottom:1rem;">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+    </div>
+    <button type="submit" style="width:100%;">Sign In</button>
+  </form>
+</div>
+{% endblock %}

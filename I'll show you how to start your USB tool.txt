@@ -1,0 +1,88 @@
+I'll show you how to start your USB Digital Forensics Application from a completely switched-off laptop, step by step.
+
+You do not need to open Antigravity every time. Once the project is created, you can start it using PowerShell.
+Part 1: Start your application
+Step 1. Switch on your laptop
+1. Start your Windows 11 laptop.
+2. Connect to the internet if available.
+3. Press Windows + E to open File Explorer.
+Step 2. Open your project folder
+Navigate to:
+L:
+  └── New folder (2)
+       └── USB_Forensics_LAN
+Make sure you open USB_Forensics_LAN, not the Obsidian vault.
+Step 3. Open PowerShell
+1. Open the USB_Forensics_LAN folder.
+2. Click the address bar at the top.
+3. Type:
+powershell
+4. Press Enter.
+A PowerShell window will open.
+Step 4. Activate your Python environment
+Enter this command:
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+Press Enter.
+
+Now enter:
+.\.venv\Scripts\Activate.ps1
+Press Enter.
+
+You should see:
+(.venv) PS L:\New folder (2)\USB_Forensics_LAN>
+This means your Python environment is activated.
+
+Your project already has its required Python packages installed, so you should not need to reinstall them every time. Python documentation
+Step 5. Start your application server
+Enter:
+python -m server.run_server --host 127.0.0.1 --port 5000
+Press Enter.
+
+Important: Keep this PowerShell window open. Your server is now running.
+Step 6. Open your application
+1. Open Google Chrome.
+2. Enter this address:
+http://127.0.0.1:5000
+3. Press Enter.
+4. Your forensic application's login page should appear.
+5. Enter your admin username and password.
+Congratulations! Your application dashboard is now open.
+Part 2. Start USB monitoring
+This is a separate process from starting the dashboard.
+
+You need a second PowerShell window.
+1. Open your USB_Forensics_LAN folder again.
+2. Open another PowerShell window.
+3. Activate the environment again:
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+4. Start your USB monitoring agent using the configured client:
+python -m client.agent --config instance/laptop-2.json
+Note: This command assumes instance/laptop-2.json exists and contains a provisioned client configuration and valid token. If it does not, we need to configure the client first.
+
+Now connect your USB pen drive.
+
+If everything is configured correctly, the agent should detect the USB device and send its events to the server.
+
+Return to Chrome and refresh your dashboard.
+Part 3. How to explain it to your mam
+You can say:
+First, I start the central forensic server on my Windows laptop. Then I open the web-based dashboard using a browser. The USB monitoring agent runs separately and observes USB storage connections and disconnections. The collected events are transmitted to the central server and stored in an SQLite database. The investigator can view these events through the dashboard.
+
+Part 4. How to close the application
+When your demonstration is finished:
+1. Go to the server PowerShell window.
+2. Press Ctrl + C.
+3. Go to the USB agent PowerShell window.
+4. Press Ctrl + C.
+Your application will stop.
+Let's start together
+First task:
+
+Open File Explorer and navigate to:
+
+L:\New folder (2)\USB_Forensics_LAN
+
+Tell me when you have opened this folder.
+
+I'll guide you through the next step, one at a time, so we can get your actual application running without errors.

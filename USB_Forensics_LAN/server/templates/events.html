@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Event Timeline — USB Digital Forensics{% endblock %}
+{% block content %}
+<h1>Searchable Event Timeline</h1>
+
+<form method="get" class="card filters">
+  <div class="field">
+    <label for="client_id">Client</label>
+    <select id="client_id" name="client_id">
+      <option value="">All clients</option>
+      {% for c in clients %}
+      <option value="{{ c.client_id }}" {% if filters.client_id == c.client_id %}selected{% endif %}>{{ c.client_id }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="event_type">Event Type</label>
+    <select id="event_type" name="event_type">
+      <option value="">All types</option>
+      {% for et in event_types %}
+      <option value="{{ et }}" {% if filters.event_type == et %}selected{% endif %}>{{ et }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="confidence_level">Confidence</label>
+    <select id="confidence_level" name="confidence_level">
+      <option value="">All levels</option>
+      {% for cl in confidence_levels %}
+      <option value="{{ cl }}" {% if filters.confidence_level == cl %}selected{% endif %}>{{ cl }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="session_id">Session ID</label>
+    <input id="session_id" name="session_id" type="text" value="{{ filters.session_id }}" placeholder="USB session UUID...">
+  </div>
+  <div class="field" style="flex:1; min-width:180px;">
+    <label for="q">Search text</label>
+    <input id="q" name="q" type="text" value="{{ filters.q }}" placeholder="Host, VID/PID, serial, drive, explanation...">
+  </div>
+  <button type="submit">Filter</button>
+  <a href="{{ url_for('dashboard.events_timeline') }}" class="btn btn-secondary">Reset</a>
+</form>
+
+<div class="card">
+  {% if events %}
+  <table>
+    <thead>
+      <tr>
+        <th>Event Time (UTC)</th>
+        <th>Client / Host</th>
+        <th>Type</th>
+        <th>Confidence</th>
+        <th>Source</th>
+        <th>Explanation &amp; Limitations</th>
+        <th>SHA-256</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in events %}
+      <tr>
+        <td class="mono">{{ ev.event_time }}</td>
+        <td><strong>{{ ev.client_id }}</strong><br><span class="muted">{{ ev.hostname }}</span></td>
+        <td class="mono">{{ ev.event_type }}</td>
+        <td><span class="badge badge-{{ ev.confidence_level }}">{{ ev.confidence_level }}</span></td>
+        <td class="mono">{{ ev.source_artifact }}<br><span class="muted">{{ ev.source_location }}</span></td>
+        <td>
+          {{ ev.explanation }}
+          {% if ev.event_type in ('usb_connected', 'usb_disconnected') and ev.raw_observation %}
+          <div class="usb-meta mono">
+            Device={{ ev.raw_observation.get('device_name') or '—' }}
+            | Mfr={{ ev.raw_observation.get('manufacturer') or '—' }}
+            | VID={{ ev.raw_observation.get('vid') or '—' }}
+            PID={{ ev.raw_observation.get('pid') or '—' }}
+            | SN={{ ev.raw_observation.get('serial_number') or '—' }}
+            | Drive={{ ev.raw_observation.get('drive_letter') or '—' }}
+            {% if ev.raw_observation.get('volume_info') %}
+              ({{ ev.raw_observation.volume_info.get('volume_label') or 'No label' }},
+              {{ ev.raw_observation.volume_info.get('file_system') or 'Unknown FS' }})
+            {% endif %}
+            {% if ev.raw_observation.get('duration_seconds') is not none %}
+              | Duration={{ ev.raw_observation.get('duration_seconds') }}s
+            {% elif ev.raw_observation.get('observed_duration_seconds') is not none %}
+              | ObservedDuration={{ ev.raw_observation.get('observed_duration_seconds') }}s
+            {% endif %}
+            {% if ev.session_id %}| Session={{ ev.session_id }}{% endif %}
+          </div>
+          {% endif %}
+          {% if ev.limitations %}<div class="muted">Limitation: {{ ev.limitations }}</div>{% endif %}
+        </td>
+        <td class="mono">{{ ev.sha256 or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No matching events found.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Client {{ client.client_id }} — USB Digital Forensics{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('dashboard.index') }}">&larr; Back to Dashboard</a></p>
+<h1>Client: {{ client.client_id }}</h1>
+
+<div class="card">
+  <table>
+    <tbody>
+      <tr><th>Display Name</th><td>{{ client.display_name }}</td></tr>
+      <tr><th>Hostname</th><td>{{ client.hostname or '—' }}</td></tr>
+      <tr><th>Status</th><td>{{ client.status }} ({% if client.is_online %}Online{% else %}Offline{% endif %})</td></tr>
+      <tr><th>Last Observed IP</th><td class="mono">{{ client.last_ip or '—' }}</td></tr>
+      <tr><th>Active Medium</th><td>{{ client.network_info.get('active_medium', '—') }}</td></tr>
+      <tr><th>OS</th><td>{{ client.network_info.get('os', '—') }}</td></tr>
+      <tr><th>Last Seen (UTC)</th><td class="mono">{{ client.last_seen_at or 'Never' }}</td></tr>
+      <tr><th>Token Prefix</th><td class="mono">{{ client.token_prefix }}...</td></tr>
+      <tr><th>Detected LAN Adapters</th><td class="mono">{{ client.network_info.get('adapters', []) }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Observed USB Storage Sessions</h2>
+  {% if usb_sessions %}
+  <table>
+    <thead>
+      <tr>
+        <th>Device &amp; Manufacturer</th>
+        <th>VID / PID &amp; Serial</th>
+        <th>Drive / Volume</th>
+        <th>Connected / First Observed (UTC)</th>
+        <th>Disconnected (UTC)</th>
+        <th>Duration</th>
+        <th>State</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in usb_sessions %}
+      <tr>
+        <td>
+          <strong>{{ s.device_name }}</strong>
+          <div class="muted">{{ s.manufacturer or 'Manufacturer unavailable' }}</div>
+        </td>
+        <td class="mono">
+          VID:{{ s.vid or '—' }} PID:{{ s.pid or '—' }}
+          <div>SN: {{ s.serial_number or 'Unavailable' }}</div>
+        </td>
+        <td class="mono">
+          {{ (s.drive_letters | join(', ')) if s.drive_letters else (s.drive_letter or 'No drive letter') }}
+          {% if s.volume_info %}
+          <div class="muted">
+            {{ s.volume_info.get('volume_label') or 'No label' }}
+            {% if s.volume_info.get('file_system') %} ({{ s.volume_info.get('file_system') }}){% endif %}
+          </div>
+          {% endif %}
+        </td>
+        <td class="mono">
+          {% if s.present_at_agent_start %}
+            {{ s.observed_start_at or '—' }}
+            <div class="muted">Initially observed (insertion time unknown)</div>
+          {% else %}
+            {{ s.connected_at or s.observed_start_at or '—' }}
+          {% endif %}
+        </td>
+        <td class="mono">{{ s.disconnected_at or 'Still connected' }}</td>
+        <td class="mono">
+          {% if s.duration_seconds is not none %}
+            {{ s.duration_seconds }}s
+          {% elif s.observed_duration_seconds is not none %}
+            ~{{ s.observed_duration_seconds }}s <span class="muted">(since start)</span>
+          {% else %}
+            —
+          {% endif %}
+        </td>
+        <td>
+          {% if s.status == 'connected' %}
+            <span class="badge badge-online">Connected</span>
+          {% else %}
+            <span class="badge badge-offline">Disconnected</span>
+          {% endif %}
+          {% if s.session_id %}
+          <div><a class="mono" href="{{ url_for('dashboard.events_timeline', session_id=s.session_id) }}">Session</a></div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No USB storage sessions recorded for this client yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Client Events</h2>
+  {% if events %}
+  <table>
+    <thead>
+      <tr>
+        <th>Event Time (UTC)</th>
+        <th>Type</th>
+        <th>Confidence</th>
+        <th>Explanation</th>
+        <th>SHA-256</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ev in events %}
+      <tr>
+        <td class="mono">{{ ev.event_time }}</td>
+        <td class="mono">{{ ev.event_type }}</td>
+        <td><span class="badge badge-{{ ev.confidence_level }}">{{ ev.confidence_level }}</span></td>
+        <td>{{ ev.explanation }}</td>
+        <td class="mono">{{ ev.sha256 or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No events recorded for this client yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
